@@ -1,0 +1,13 @@
+- name: Authenticate to GCP
+  uses: google-github-actions/auth@v1
+  with:
+    workload_identity_provider: projects/680649710090/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+    service_account: github-ci-sa@project-7e2d83b6-af42-4de4-8a2.iam.gserviceaccount.com
+
+- name: Verify GCP Authentication
+      run: |
+        echo "Listing authenticated accounts:"
+        gcloud auth list
+
+        echo "Current project:"
+        gcloud config list
