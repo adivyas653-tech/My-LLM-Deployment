@@ -1,0 +1,57 @@
+name: Deploy LLM Platform
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/*'
+
+env:
+  PROJECT_ID: project-7e2d83b6-af42-4de4-8a2
+  REGION: us-central1
+  REPO: llm-repo
+  SERVICE: llm-api
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v3
+
+    - name: Authenticate to GCP
+      uses: google-github-actions/auth@v1
+      with:
+        workload_identity_provider: projects/680649710090/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+        service_account: github-ci-sa@project-7e2d83b6-af42-4de4-8a2.iam.gserviceaccount.com
+
+    - name: Setup gcloud
+      uses: google-github-actions/setup-gcloud@v1
+
+    # 🔨 Build Docker Image
+    - name: Build Image
+      run: |
+        docker build -t $REGION-docker.pkg.dev/$PROJECT_ID/$REPO/$SERVICE ./app
+
+    # 🔐 Configure Docker Auth
+    - name: Configure Docker
+      run: gcloud auth configure-docker $REGION-docker.pkg.dev
+
+    # 📤 Push Image
+    - name: Push Image
+      run: |
+        docker push $REGION-docker.pkg.dev/$PROJECT_ID/$REPO/$SERVICE
+
+    # 🚀 Deploy to Cloud Run
+    - name: Deploy to Cloud Run
+      run: |
+        gcloud run deploy $SERVICE \
+          --image $REGION-docker.pkg.dev/$PROJECT_ID/$REPO/$SERVICE \
+          --region $REGION \
+          --platform managed \
+          --allow-unauthenticated
